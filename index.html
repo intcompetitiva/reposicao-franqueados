@@ -87,6 +87,7 @@
                display: flex; align-items: center; justify-content: center; color: #94A3B8; font-size: 10px;
                border: 1px solid var(--linha); }
   .miniatura img { width: 100%; height: 100%; object-fit: cover; }
+  img.desenho { object-fit: contain !important; background: #fff; padding: 3px; }
   .info { min-width: 0; }
   .nome { font-weight: 700; font-size: 15px; line-height: 1.25; }
   .ref { font-size: 12px; color: var(--suave); font-weight: 600; margin-top: 1px; }
@@ -278,6 +279,16 @@ let ENVIADO_ANTES = {};    // o que já foi enviado deste lote, neste aparelho (
 document.getElementById("logo").src = IMAGENS + "/logo_milon.png";
 
 // ======================================================================= utilidades
+// foto da cor não existe: tenta o desenho do produto (<ref>.jpg, vem do Linx); se também faltar, "sem foto"
+function fotoFalhou(img, ref) {
+  if (!img.dataset.reserva) {
+    img.dataset.reserva = "1";
+    img.classList.add("desenho");
+    img.src = `${IMAGENS}/${encodeURIComponent(ref)}.jpg`;
+  } else {
+    const caixa = img.parentElement; img.remove(); caixa.textContent = "sem foto";
+  }
+}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const num = v => Number(v || 0);
 const brl = v => num(v).toLocaleString("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 0});
@@ -439,7 +450,7 @@ function htmlProduto(p, m, tot) {
   <article class="produto ${aberto ? "aberto" : ""}" id="p-${esc(ref)}" style="border-top-color:${u.cor_texto || "#CBD5E1"}">
     <div class="produto-topo" onclick="alternar('${esc(ref)}')">
       <div class="miniatura"><img src="${esc(corFoto?.imagem || "")}" alt="" loading="lazy"
-           onerror="const f=this.parentElement;this.remove();f.textContent='sem foto'"></div>
+           onerror="fotoFalhou(this,'${esc(ref)}')"></div>
       <div class="info">
         <div class="nome">${esc(m.descricao || "Produto " + ref)}</div>
         <div class="ref">Ref. ${esc(ref)}</div>
@@ -479,8 +490,8 @@ function htmlCor(p, c) {
   }).join("");
   return `
   <div class="cor ${exc ? "excluida" : ""}">
-    <div class="foto" onclick="zoom('${esc(c.imagem || "")}','${esc(k)}')">
-      <img src="${esc(c.imagem || "")}" alt="${esc(k)}" loading="lazy" onerror="const f=this.parentElement;this.remove();f.textContent='sem foto'">
+    <div class="foto" onclick="const i=this.querySelector('img'); if (i) zoom(i.src,'${esc(k)}')">
+      <img src="${esc(c.imagem || "")}" alt="${esc(k)}" loading="lazy" onerror="fotoFalhou(this,'${esc(p.cod_produto_ref)}')">
     </div>
     <div class="cor-corpo">
       <div class="cor-topo">
