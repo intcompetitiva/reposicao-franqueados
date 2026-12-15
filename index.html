@@ -595,7 +595,7 @@ function atualizarTotais() {
   document.getElementById("kpis").innerHTML = [
     ["Peças no pedido", inteiro(pecas), ajustes ? `sugerido ${inteiro(sugerido)} · ${ajustes} ajuste(s)` : "igual à sugestão", "var(--azul)"],
     ["Valor (sell-in)", brl(sellIn), `markup ${markup.toFixed(2).replace(".", ",")}`, "var(--laranja)"],
-    ["Venda prevista (sell-out)", brl(sellOut), `nos próximos ${DADOS.dias_projecao || 40} dias`, "var(--verde)"],
+    ["Valor de venda (sell-out)", brl(sellOut), "estas peças a preço de loja", "var(--verde)"],
     ["Produtos com urgência", inteiro(imediatas + urgentes), `${imediatas} imediata · ${urgentes} urgente`, "var(--vermelho)"],
   ].map(([r, v, x, c]) => `<div class="kpi" style="border-left-color:${c}"><div class="rotulo">${r}</div>
        <div class="valor">${v}</div><div class="extra">${x}</div></div>`).join("");
