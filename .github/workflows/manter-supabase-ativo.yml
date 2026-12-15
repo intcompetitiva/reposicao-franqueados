@@ -1,0 +1,23 @@
+# Mantém o Supabase da IC ativo (o plano grátis pausa o projeto após 7 dias sem uso).
+# Roda 1x por dia e faz uma consulta leve no banco, com a chave PÚBLICA (a mesma do config.js).
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 11 * * *"   # todo dia às 08:17 (horário de Brasília)
+  workflow_dispatch:         # permite rodar na mão pela aba Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consulta leve no banco
+        run: |
+          codigo=$(curl -s -o resposta.txt -w "%{http_code}" --retry 3 --retry-delay 30 \
+            -X POST "https://lhlmzzgbmhdfaedyuyya.supabase.co/rest/v1/rpc/obter_lote" \
+            -H "apikey: sb_publishable_9chQTY6Onvzq0ixTiUE8Yg_Wz2jXmfH" \
+            -H "Content-Type: application/json" \
+            -d '{"p_token":"manter-ativo"}')
+          echo "HTTP $codigo"; cat resposta.txt; echo
+          test "$codigo" = "200"
