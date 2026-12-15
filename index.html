@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Reposição</title>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            color: #2b2b2b;
+            min-height: 100vh;
+            -webkit-text-size-adjust: 100%;
+
+            background: linear-gradient(180deg,
+                    #f3eee7 0%,
+                    #f8f5f0 10%,
+                    #f1e9df 100%);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            background: #ffffff;
+            padding: 8px 20px;
+            border-bottom: 1px solid #e8e1d9;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-left img {
+            height: 40px;
+        }
+
+        .header-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            color: #8b6b4a;
+        }
+
+        .header-title small {
+            font-size: 14px;
+            color: #6b6b6b;
+        }
+
+        .header h1 {
+            color: #8b6b4a;
+            font-weight: 500;
+        }
+
+        .kpis {
+            display: flex;
+
+            background: #ffffff;
+            border: 1px solid #e8e1d9;
+            border-radius: 10px;
+            margin: 12px 20px;
+
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .kpi-item {
+            flex: 1;
+            min-width: 100px;
+
+            padding: 10px 14px;
+            text-align: center;
+
+            border-right: 1px solid #e8e1d9;
+        }
+
+        .kpi-item:last-child {
+            border-right: none;
+        }
+
+        .kpi-item .kpi-valor {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            color: #8b6b4a;
+            white-space: nowrap;
+        }
+
+        .kpi-item .kpi-label {
+            display: block;
+            font-size: 11px;
+            color: #6b6b6b;
+            margin-top: 2px;
+            white-space: nowrap;
+        }
+
+        .resumo-container {
+            margin: 0 20px 15px 20px;
+
+            background: #ffffff;
+            border: 1px solid #e8e1d9;
+            border-radius: 10px;
+
+            overflow: hidden;
+        }
+
+        .resumo-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .resumo-table > thead {
+            display: none;
+        }
+
+        /* 🔒 usa ">" (filho direto) em vez de espaço em TODAS as regras abaixo
+           que miram tr/td do resumo — senão essas regras também "vazam" pra
+           dentro de qualquer <table> aninhada no detalhamento (ex.: .grade-tabela) */
+        .resumo-table,
+        #resumo-body,
+        #resumo-body > tr,
+        #resumo-body > tr > td {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #resumo-body > tr {
+            padding: 10px 12px;
+            border-bottom: 3px solid #d9c8a8;
+        }
+
+        #resumo-body > tr:last-child {
+            border-bottom: none;
+        }
+
+        #resumo-body > tr > td {
+            text-align: left;
+            padding: 2px 0;
+            font-size: 13px;
+        }
+
+        #resumo-body > tr > td:nth-child(1) {
+            font-weight: 700;
+            color: #8b6b4a;
+            font-size: 14px;
+        }
+
+        #resumo-body > tr > td:nth-child(2),
+        #resumo-body > tr > td:nth-child(3) {
+            color: #6b6b6b;
+            font-size: 12px;
+        }
+
+        #resumo-body > tr > td:nth-child(2):empty,
+        #resumo-body > tr > td:nth-child(3):empty {
+            display: none;
+        }
+
+        #resumo-body > tr > td:nth-child(4),
+        #resumo-body > tr > td:nth-child(5),
+        #resumo-body > tr > td:nth-child(6) {
+            display: inline-block;
+            width: auto;
+            margin-top: 4px;
+            margin-right: 16px;
+        }
+
+        #resumo-body > tr > td:nth-child(4)::before,
+        #resumo-body > tr > td:nth-child(5)::before {
+            content: attr(data-label) ": ";
+            font-weight: 600;
+            color: #6b6b6b;
+        }
+
+        #resumo-body > tr > td:nth-child(6)::before {
+            content: attr(data-label) ": ";
+            font-size: 16px;
+            font-weight: 700;
+            color: #6b6b6b;
+            background: #f3eee7;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        /* posicionamento absoluto: tira o badge do fluxo normal,
+           então ele não empurra nem altera nenhuma outra informação
+           do card — só "flutua" no ponto marcado */
+        #resumo-body > tr.linha-resumo {
+            position: relative;
+        }
+
+        #resumo-body > tr > td:nth-child(7) {
+            position: absolute;
+            top: 8px;
+            left: 260px;
+            width: auto;
+            margin-top: 0;
+        }
+
+        .label-recomendacao {
+            font-size: 10px;
+            font-weight: 700;
+            color: #6b6b6b;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 3px;
+            padding-left: 10px;
+        }
+
+        .badge-urgencia {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .destaque-sugestao {
+            font-size: 16px;
+            font-weight: 700;
+            color: #8b6b4a;
+            background: #f3eee7;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        #resumo-body > tr > td:nth-child(8) {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #f1ece4;
+        }
+
+        .btn-detalhar {
+            width: 100%;
+            padding: 8px 14px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        #resumo-body > tr.linha-detalhe {
+            display: none;
+        }
+
+        #resumo-body > tr.linha-detalhe.aberta {
+            display: block;
+        }
+
+        /* especificidade maior que td:nth-child(1) pra não herdar o estilo do Código */
+        #resumo-body > tr.linha-detalhe > td {
+            font-weight: 400;
+            color: #2b2b2b;
+            font-size: 13px;
+            padding: 12px;
+            background: #fbf9f6;
+            border-top: 1px dashed #e8e1d9;
+        }
+
+        .sku-item {
+            display: flex;
+            justify-content: center;
+        }
+
+        .cor-row {
+            display: flex;
+            gap: 14px;
+            align-items: stretch;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1ece4;
+        }
+
+        .cor-row:last-child {
+            border-bottom: none;
+        }
+
+        .produto-cor-foto {
+            flex-shrink: 0;
+            width: 130px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e8e1d9;
+            background: #ffffff;
+        }
+
+        .produto-cor-foto img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .cor-detalhe {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .alerta-detalhe {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 4px 0 16px 0;
+        }
+
+        .btn-zerar {
+            font-size: 12px;
+            padding: 5px 12px;
+            background: #fff;
+            border: 1px solid #d9c8a8;
+            border-radius: 5px;
+            color: #8b6b4a;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-zerar:hover {
+            background: #f8f5f0;
+        }
+
+        .produto-acoes {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .btn-zerar-produto {
+            font-weight: 600;
+        }
+
+        .cor-acoes {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .btn-nao-sugerir {
+            border-color: #ddb3a4;
+            color: #a9584a;
+        }
+
+        .btn-nao-sugerir:hover {
+            background: #f9efec;
+        }
+
+        .btn-nao-sugerir[data-excluido="true"] {
+            background: #a9584a;
+            border-color: #a9584a;
+            color: #fff;
+        }
+
+        .btn-nao-sugerir[data-excluido="true"]:hover {
+            background: #93493c;
+        }
+
+        .cor-row.cor-excluida {
+            opacity: 0.55;
+            filter: grayscale(35%);
+        }
+
+        .grade-scroll {
+            overflow-x: auto;
+            padding-right: 20px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .grade-tabela {
+            border-collapse: collapse;
+            min-width: 480px;
+            table-layout: auto;
+        }
+
+        .grade-tabela th,
+        .grade-tabela td {
+            border: 1px solid #e8e1d9;
+            padding: 10px 10px;
+            width: auto;
+            text-align: center;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        /* largura fixa só nas colunas de tamanho, pra alinhar entre
+           tabelas de cores diferentes (cada cor tem sua própria <table>,
+           e sem isso o navegador calcula a largura de cada uma sozinha) */
+        .grade-tabela .col-tamanho {
+            width: 64px;
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        .grade-tabela td.col-tamanho {
+            font-weight: 700;
+        }
+
+        .grade-tabela .col-total {
+            width: 80px;
+        }
+
+        .grade-tabela th {
+            background: #f8f5f0;
+            color: #2b2b2b;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .grade-tabela td:first-child,
+        .grade-tabela th:first-child {
+            width: 160px;
+            text-align: left;
+            font-weight: 600;
+            color: #6b6b6b;
+            text-transform: uppercase;
+        }
+
+        .grade-tabela tr.linha-sugestao {
+            background: #d7ecf2;
+        }
+
+        .grade-tabela tr.linha-sugestao td:first-child {
+            color: #2b2b2b;
+        }
+
+        .input-qtd {
+            width: 46px;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .sugestao-ativa .input-qtd {
+            background: #f0c14b;
+            border-color: #c9971f;
+            color: #3a2c00;
+            font-weight: 600;
+        }
+
+        .buttons {
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .btn-global {
+            min-width: 260px;
+            height: 40px;
+            white-space: nowrap;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .acoes-envio {
+            padding: 10px 20px;
+            text-align: right;
+        }
+
+        .status-envio {
+            display: inline-block;
+            margin-right: 12px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .status-envio.status-pendente {
+            background: #fdf2d0;
+            color: #946c00;
+        }
+
+        .status-envio.status-enviado {
+            background: #e3f3e6;
+            color: #1e7d34;
+        }
+
+        .btn-global .icon {
+            width: 18px;              /* 🔥 largura fixa */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;          /* 🔥 normaliza tamanho */
+            line-height: 1;           /* 🔥 remove variação vertical */
+        }
+
+        .btn-global .label {
+            display: inline-block;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            /* ou block se quiser ocupar toda largura */
+            padding: 12px 20px;
+            background-color: #8b6b4a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 14px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .btn-primary:hover {
+            background-color: #6f533a;
+        }
+
+        .btn-secondary {
+            margin: 10px 0;
+            padding: 8px 16px;
+            background-color: #ddd;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #8b6b4a;
+            font-weight: 500;
+        }
+
+        .btn-secondary:hover {
+            background-color: #ccc;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .section {
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            table {
+                min-width: unset;
+                font-size: 12px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .header-left {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+
+            .header-left img {
+                height: 60px;
+            }
+
+            .kpis {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                overflow-x: visible;
+            }
+
+            .kpi-item {
+                border-right: 1px solid #e8e1d9;
+                border-bottom: 1px solid #e8e1d9;
+            }
+
+            .kpi-item:nth-child(2n) {
+                border-right: none;
+            }
+
+            .kpi-item:nth-child(3),
+            .kpi-item:nth-child(4) {
+                border-bottom: none;
+            }
+
+            /* foto em cima da grade (em vez de do lado), sem alterar
+               as dimensões dela — assim a grade ganha a largura toda
+               e precisa de menos scroll horizontal */
+            .cor-row {
+                flex-direction: column;
+            }
+
+            .produto-cor-foto {
+                width: 130px;
+                height: 130px;
+            }
+
+            /* no mobile o "left: 260px" fixo cortava o badge —
+               posiciona pela direita, que se adapta a qualquer
+               tamanho de texto sem estourar a tela */
+            #resumo-body > tr > td:nth-child(7) {
+                left: auto;
+                right: 12px;
+            }
+
+            /* status + botões: em coluna, largura total, mais espaçados */
+            .acoes-envio {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                text-align: center;
+            }
+
+            .status-envio {
+                margin-right: 0;
+                order: -1;
+            }
+
+            .btn-global {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        td {
+            padding: 6px;
+            text-align: center;
+        }
+
+        .highlight {
+            background: #e6f4ea;
+            font-weight: bold;
+        }
+
+        table tr:nth-child(2) td {
+            padding-top: 10px;
+        }
+
+        td {
+            padding: 8px;
+        }
+
+        td {
+            padding: 8px;
+            text-align: center;
+            font-weight: normal;
+        }
+
+        .linha-dados td:not(:first-child) {
+            padding-left: 8px;
+        }
+
+        .section {
+            margin-top: 10px;
+        }
+
+        table {
+            margin-top: 12px;
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        td {
+            width: 60px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .toast-sucesso {
+            position: fixed;
+
+            left: 50%;
+            bottom: 90px;
+
+            background: #4CAF50;
+            color: white;
+
+            width: calc(100% - 40px);
+            max-width: 420px;
+
+            padding: 16px 20px;
+            border-radius: 12px;
+
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+            opacity: 0;
+
+            transform: translateX(-50%) translateY(10px);
+
+            transition: all 0.3s ease;
+
+            z-index: 9999;
+        }
+
+        /* visível */
+        .toast-sucesso.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .header-left img {
+            height: 64px;
+            width: auto;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .titulo-premium {
+            font-family: 'DM Serif Display', serif;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .removido {
+            opacity: 0.4;
+            filter: grayscale(30%);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 20px;
+        }
+
+        /* precisa vir depois das regras sem media query acima,
+           senão elas vencem a cascata e anulam este ajuste no mobile */
+        @media (max-width: 600px) {
+            .header {
+                align-items: flex-start;
+            }
+
+            .header-left {
+                flex-direction: row;
+                align-items: center;
+            }
+        }
+
+        .info-box {
+            background: #f8f5f0;
+            border: 1px solid #e8e1d9;
+            border-radius: 10px;
+            padding: 15px;
+
+            margin: 10px 20px 10px 20px;
+            /* garante espaço lateral */
+        }
+
+        .info-link {
+            cursor: pointer;
+            color: #8b6b4a;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .info-link {
+            cursor: pointer;
+            color: #8b6b4a;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .info-link:hover {
+            text-decoration: underline;
+            color: #6f533a;
+            /* tom mais escuro no hover */
+            opacity: 1;
+        }
+
+        .map-table-container {
+            max-height: 300px;
+            overflow-x: auto;   /* 🔥 permite scroll horizontal */
+            overflow-y: auto;
+            border: 1px solid #e8e1d9;
+            border-radius: 8px;
+            width: 100%;    /* 🔥 importante */
+            margin-top: 12px;
+        }
+
+        .map-table {
+            width: max-content;
+            min-width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            table-layout: auto; /* 🔥 força proporção */
+        }
+
+        .map-table thead {
+            position: sticky;
+            top: 0;
+            background: #f8f5f0;
+            z-index: 1;
+        }
+
+        .map-table th {
+            padding: 8px;
+            text-align: left;
+            font-weight: 600;
+            color: #8b6b4a;
+            border-bottom: 1px solid #e8e1d9;
+        }
+
+        .map-table td {
+            padding: 8px;
+            border-bottom: 1px solid #f0ebe5;
+            text-align: left;
+            color: #4a4a4a;
+            font-weight: normal;
+            white-space: nowrap;
+        }
+
+        .map-table tr:hover {
+            background: #f9f6f2;
+        }
+
+        /* TELAS GRANDES → sem scroll */
+        @media (min-width: 1000px) {
+            .map-table-container {
+                overflow-x: visible;
+            }
+
+            .map-table {
+                width: 100%;
+            }
+        }
+
+        /* TELAS PEQUENAS → com scroll */
+        @media (max-width: 999px) {
+            .map-table-container {
+                overflow-x: auto;
+            }
+
+            .map-table {
+                width: max-content;
+            }
+        }
+
+        .arrow-cell {
+            text-align: center;
+            color: #8b6b4a;
+            font-weight: 600;
+            width: 40px;
+            text-align: center;
+        }
+
+        .info-icon {
+            min-width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #8b6b4a;
+            background: rgba(139, 107, 74, 0.1);
+            /* tom suave do seu marrom */
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .modal-content textarea {
+            width: 100%;
+            height: 120px;
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            resize: none;
+        }
+
+        .modal-actions {
+            margin-top: 15px;
+            text-align: right;
+        }
+       
+        .modal-texto {
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .modal-textarea {
+            width: 100%;
+            height: 120px;
+            resize: none;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        /* ------------------ AÇÕES ------------------ */
+
+        .modal-actions {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #modal-confirmar-exclusao .modal-actions {
+            gap: 10px;
+        }
+
+        #modal-confirmar-exclusao .modal-actions button {
+            flex: 1;
+            width: auto;
+            max-width: none;
+            padding: 12px 20px;
+            margin: 0;
+        }
+
+        #modal-confirmar-exclusao h2 {
+            color: #a93226;
+        }
+
+        #modal-confirmar-exclusao .modal-texto {
+            color: #a93226;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        /* ------------------ LAYOUT ------------------ */
+
+        .divider {
+            color: #ccc;
+        }
+
+        .full-width {
+            width: 100%;
+        }
+
+        .btn-toggle-item {
+            cursor: pointer;
+        }
+
+        .alterado input {
+            background-color: #fff3cd; /* amarelo suave */
+            border: 1px solid #ffeeba;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <img src="https://cdn.jsdelivr.net/gh/Tcharles-kyly/reposicao-imagens@main/logo.png" alt="logo">
+            <div class="header-title titulo-premium">
+                Reposição de itens clássicos<br>
+                <small id="loja-nome"></small>
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="info-link" onclick="toggleInfo()">Como funciona</span>
+            <span class="divider">|</span>
+            <span class="info-link" onclick="toggleMap()">Mapeamento</span>
+        </div>
+    </div>
+    <div id="info-box" class="info-box hidden">
+        <div class="info-content">
+            <div class="info-icon">
+            </div>
+            <div class="info-text">
+                <strong>Como funciona a sugestão</strong><br><br>
+                A sugestão apresentada foi calculada com base no histórico recente de vendas,
+                considerando também o desempenho no mesmo período do ano anterior.<br>
+                Além disso, já foram abatidas da sugestão as peças em pedidos ou faturadas que ainda não chegaram à loja.<br>
+                As quantidades sugeridas representam uma projeção de vendas para os próximos <strong><span id="dias-projecao"></span> dias</strong>.<br>
+                Caso deseje ajustar a sugestão, basta alterar os campos desejados e clicar em <strong>Salvar rascunho</strong> ou em <strong>Enviar</strong> para enviar as alterações.<br>
+                Se houver múltiplas alterações no mesmo item, será considerada a mais recente.<br>
+                <strong>IMPORTANTE:</strong> As quantidades de estoque e pedidos que aparecerem foram mapeadas por produtos equivalentes [consultar tabela ao lado].
+            </div>
+        </div>
+    </div>
+    <div id="map-box" class="info-box hidden">
+    <div class="info-content">
+        <div class="info-icon"></div>
+        <div class="info-text full-width">
+            <strong>Mapeamento de produtos</strong>
+
+            <div class="map-table-container">
+                <table class="map-table">
+                    <thead>
+                        <tr>
+                            <th>Produto origem</th>
+                            <th>Mapeado para...</th>
+                            <th>Produto sugerido</th>
+                            <th>Clima</th>
+                            <th>Estação</th>
+                            <th>Grade</th>
+                        </tr>
+                    </thead>
+
+                    <!-- 🔥 ponto de injeção -->
+                    <tbody id="mapping-body"></tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="kpis" id="kpis-container"></div>
+<div class="resumo-container">
+    <table class="resumo-table">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Descrição</th>
+                <th>Linha</th>
+                <th>Estoque</th>
+                <th>Pedidos em aberto</th>
+                <th>Sugestão de reposição</th>
+                <th>Urgência</th>
+                <th>Detalhar</th>
+            </tr>
+        </thead>
+        <tbody id="resumo-body"></tbody>
+    </table>
+</div>
+<div id="toast-sucesso" class="toast-sucesso"></div>
+<div class="acoes-envio">
+    <span id="status-envio" class="status-envio status-pendente">⏳ Ainda não enviado</span>
+    <button onclick="salvarLocalGlobal()" class="btn-secondary btn-global">
+        <span class="icon">💾</span>
+        <span class="label">Salvar rascunho</span>
+    </button>
+    <button id="btn-enviar" onclick="abrirModalConfirmarEnvio()" class="btn-secondary btn-global">
+        <span class="icon">💾</span>
+        <span class="label">Confirmar e enviar sugestões</span>
+    </button>
+</div>
+
+<div id="modal-confirmar-envio" class="modal hidden">
+    <div class="modal-content">
+        <h2>Confirmar envio</h2>
+        <p class="modal-texto">
+            Sua reposição será confirmada. Antes de finalizar, deixe alguma
+            sugestão para nos ajudar a evoluir cada vez mais com esse
+            processo.
+            <br><br>
+            Caso queira sugerir reposição de algum item que não está na
+            lista, escreva também, pois iremos avaliar.
+        </p>
+        <textarea id="input-sugestao-envio" class="modal-textarea" placeholder="Escreva aqui sua sugestão (opcional)..."></textarea>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="fecharModalConfirmarEnvio()">Cancelar</button>
+            <button class="btn-primary" onclick="confirmarEnvioFinal()">Confirmar e enviar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-confirmar-exclusao" class="modal hidden">
+    <div class="modal-content">
+        <h2>⚠️ Atenção</h2>
+        <p class="modal-texto">
+            ATENÇÃO!! Esse item não será mais sugerido como reposição para
+            essa Franquia nessa coleção. Deseja continuar?
+        </p>
+        <div class="modal-actions">
+            <button class="btn-secondary" id="btn-exclusao-nao">Não</button>
+            <button class="btn-primary" id="btn-exclusao-sim">Sim</button>
+        </div>
+    </div>
+</div>
+
+<!-- 🔒 OCULTO TEMPORARIAMENTE (a pedido do usuário) — nada foi apagado,
+     só escondido com display:none. Pra voltar como estava, remover
+     essa div "oculto-abaixo-resumo" (mantendo o conteúdo de dentro). -->
+<div id="oculto-abaixo-resumo" style="display:none;">
+<div id="modal-sugestao" class="modal hidden">
+    <div class="modal-content">
+        <!-- HEADER -->
+        <h2>Sugestões de melhoria</h2>
+        <!-- TEXTO EXPLICATIVO -->
+        <p class="modal-texto">
+            Encontrou alguma dificuldade ou tem alguma sugestão?
+            Sua opinião nos ajuda a melhorar o sistema.
+        </p>
+        <!-- INPUT -->
+       <textarea id="input-sugestao" class="modal-textarea" placeholder="Descreva sua sugestão ou dificuldade..."></textarea>
+        <!-- AÇÕES -->
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="fecharSugestao()">
+                Cancelar
+            </button>
+            <button class="btn-primary" onclick="enviarSugestao()">
+                Enviar
+            </button>
+        </div>
+    </div>
+</div>
+<!-- fim do bloco oculto-abaixo-resumo -->
+</div>
+<script src="config.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const loja = params.get("loja");
+const token = params.get("token")?.trim();
+const modal = document.getElementById("modal-sugestao");
+// Supabase da IC: endereço e chave PÚBLICA (publishable) ficam em config.js
+const SUPABASE_URL = (window.REPOSICAO_CONFIG || {}).supabaseUrl || "";
+const API_KEY = (window.REPOSICAO_CONFIG || {}).chavePublica || "";
+let ENVIO_ANTERIOR = null;   // data do último envio desta loja neste lote (vem do obter_lote)
+
+// chama uma função do banco (rpc). A página não lê nem grava tabela direto: tudo passa pelo token da loja.
+async function rpc(nome, corpo) {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nome}`, {
+        method: "POST",
+        headers: {
+            "apikey": API_KEY,
+            "Authorization": `Bearer ${API_KEY}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(corpo)
+    });
+    if (!response.ok) {
+        const erro = await response.text();
+        throw new Error(`Erro ${response.status} - ${erro}`);
+    }
+    return await response.json();
+}
+
+// grava uma lista de eventos {sku, quantidade, tipo_evento, mensagem}
+async function registrarEventos(eventos) {
+    return await rpc("registrar_eventos", { p_token: token, p_eventos: eventos });
+}
+let CONTROLE = {};
+let TOKEN = "";
+let DATA_GLOBAL = null;
+let CONFIG_URGENCIA = null;
+let JA_ENVIOU = false;
+
+function atualizarStatusEnvio(enviado) {
+    JA_ENVIOU = enviado;
+
+    const el = document.getElementById("status-envio");
+    if (!el) return;
+
+    if (enviado) {
+        el.textContent = "✅ Enviado";
+        el.classList.remove("status-pendente");
+        el.classList.add("status-enviado");
+    } else {
+        el.textContent = "⏳ Ainda não enviado";
+        el.classList.remove("status-enviado");
+        el.classList.add("status-pendente");
+    }
+}
+
+window.addEventListener("beforeunload", function (e) {
+    if (JA_ENVIOU) return;
+    e.preventDefault();
+    e.returnValue = "";
+});
+
+async function carregarConfigUrgencia() {
+    try {
+        const response = await fetch(`config_urgencia.json?v=${Date.now()}`);
+        if (!response.ok) throw new Error("Erro HTTP");
+        return await response.json();
+    } catch (e) {
+        console.error("Falha ao carregar config_urgencia.json:", e);
+        return { niveis: [] };
+    }
+}
+
+async function init() {
+
+    if (!token) {
+        alert("Token não informado");
+        return;
+    }
+
+    try {
+        const [resposta, configUrgencia] = await Promise.all([
+            rpc("obter_lote", { p_token: token }),
+            carregarConfigUrgencia()
+        ]);
+
+        CONFIG_URGENCIA = configUrgencia;
+
+        if (!resposta || !resposta.dados) {
+            alert("Link inválido. Confira se copiou o link inteiro ou peça um novo.");
+            return;
+        }
+        ENVIO_ANTERIOR = resposta.enviado_em || null;
+        if (resposta.expirado) {
+            alert("Este link venceu. Você pode consultar, mas para enviar peça a sugestão atualizada.");
+        }
+
+        const data = resposta.dados;
+        // 🔥 salvar global
+        DATA_GLOBAL = data;
+
+        // 🔥 ordem correta
+        render(data);
+        limparVersoesAntigas(data.controle.versao);
+        aplicarAlteracoes(data);
+        mostrarAvisoEnvioAnterior();
+        
+
+    } catch (e) {
+        console.error(e);
+        alert("Erro ao carregar dados");
+    }
+}
+
+function render(data) {
+    CONTROLE = data.controle;
+    TOKEN = data.token;
+    // ----------------------------
+    // HEADER
+    // ----------------------------
+    document.getElementById("loja-nome").innerText = data.loja.nome;
+    document.getElementById("dias-projecao").innerText = data.dias_projecao;
+    // ----------------------------
+    // KPIs
+    // ----------------------------
+    const htmlKpis = `
+        <div class="kpi-item">
+            <span class="kpi-valor kpi-pecas">${data.kpis?.pecas ?? 0}</span>
+            <span class="kpi-label">peças sugeridas</span>
+        </div>
+
+        <div class="kpi-item">
+            <span class="kpi-valor kpi-sellin">R$ ${formatarMoeda(data.kpis?.sell_in ?? 0)}</span>
+            <span class="kpi-label">sell-in</span>
+        </div>
+
+        <div class="kpi-item">
+            <span class="kpi-valor kpi-sellout">R$ ${formatarMoeda(data.kpis?.sell_out ?? 0)}</span>
+            <span class="kpi-label">sell-out</span>
+        </div>
+
+        <div class="kpi-item">
+            <span class="kpi-valor kpi-markup">${(data.kpis?.markup ?? 0).toFixed(2)}</span>
+            <span class="kpi-label">markup</span>
+        </div>
+    `;
+
+    document.getElementById("kpis-container").innerHTML = htmlKpis;
+
+    // ----------------------------
+    // RESUMO POR REFERÊNCIA
+    // ----------------------------
+    const infoPorRef = {};
+
+    (data.product_mapping || []).forEach(item => {
+        const ref = String(item.cod_canonico || "").split("_")[0];
+
+        if (ref && !(ref in infoPorRef)) {
+            infoPorRef[ref] = {
+                descricao: item.descricao || "",
+                linha: item.linha || "",
+                ordem_exibicao: item.ordem_exibicao
+            };
+        }
+    });
+
+    // ordena pela "ordem_exibicao" do produto_equivalencia.xlsx.
+    // Sem valor definido = fica no final, mantendo a ordem original
+    // entre si (sort é estável).
+    const produtosOrdenados = [...data.produtos].sort((a, b) => {
+        const oa = infoPorRef[a.cod_produto_ref]?.ordem_exibicao;
+        const ob = infoPorRef[b.cod_produto_ref]?.ordem_exibicao;
+        const va = (oa === undefined || oa === null || oa === "") ? Infinity : Number(oa);
+        const vb = (ob === undefined || ob === null || ob === "") ? Infinity : Number(ob);
+        return va - vb;
+    });
+
+    let htmlResumo = "";
+
+    produtosOrdenados.forEach(produto => {
+
+        let estoque = 0;
+        let transito = 0;
+        let sugestao = 0;
+
+        let tamanhosComSugestao = 0;
+        let tamanhosZerados = 0;
+
+        (produto.cores || []).forEach(cor => {
+            // ignora cores fora do radar (estoque físico que não está
+            // mapeado em produto_equivalencia.xlsx pra essa loja)
+            if (cor.fora_radar) return;
+
+            const tamanhos = cor.tamanhos || Object.keys(cor.sugestao || {});
+
+            tamanhos.forEach(t => {
+                const sSug = Number(cor.sugestao?.[t]) || 0;
+                const sEst = Number(cor.estoque?.[t]) || 0;
+                const sTra = Number(cor.transito?.[t]) || 0;
+
+                estoque += sEst;
+                transito += sTra;
+                sugestao += sSug;
+
+                // só conta tamanhos que realmente têm sugestão,
+                // ignorando estoque de cores/tamanhos fora do radar (sem sugestão)
+                if (sSug > 0) {
+                    tamanhosComSugestao++;
+                    if (sEst + sTra <= 0) tamanhosZerados++;
+                }
+            });
+        });
+
+        const info = infoPorRef[produto.cod_produto_ref] || { descricao: "", linha: "" };
+        const urgencia = calcularUrgencia(tamanhosZerados, tamanhosComSugestao);
+
+        // produto totalmente marcado como "não sugerir" pelo próprio
+        // franqueado (todas as cores válidas excluídas) tem prioridade
+        // sobre os outros selos
+        const coresValidasProduto = (produto.cores || []).filter(c => !c.fora_radar);
+        const produtoNaoSugerido = coresValidasProduto.length > 0 &&
+            coresValidasProduto.every(c => c.excluido_franqueado);
+
+        // produto sem nenhuma sugestão (estoque já cobre a demanda):
+        // exibe selo fixo "Estoque OK" em vez de nível de urgência
+        const semNecessidade = CONFIG_URGENCIA?.sem_necessidade;
+        const naoSugerido = CONFIG_URGENCIA?.nao_sugerido;
+
+        const nivelBadge = produtoNaoSugerido
+            ? naoSugerido
+            : (sugestao <= 0 ? semNecessidade : urgencia);
+
+        const badgeUrgencia = nivelBadge
+            ? `<span class="badge-urgencia" style="background:${nivelBadge.cor_fundo}; color:${nivelBadge.cor_texto};">${nivelBadge.mensagem}</span>`
+            : "";
+
+        htmlResumo += `
+            <tr class="linha-resumo">
+                <td>${produto.cod_produto_ref}</td>
+                <td>${info.descricao}</td>
+                <td>${info.linha}</td>
+                <td data-label="Estoque">${estoque}</td>
+                <td data-label="Pedidos em aberto">${transito}</td>
+                <td data-label="Sugestão de reposição"><span class="destaque-sugestao">${sugestao} peças</span></td>
+                <td>
+                    <div class="label-recomendacao">Recomendação:</div>
+                    ${badgeUrgencia}
+                </td>
+                <td>
+                    <button class="btn-secondary btn-detalhar" onclick="toggleDetalheResumo(this)">Detalhar</button>
+                </td>
+            </tr>
+            <tr class="linha-detalhe" data-preco-sell-in="${produto.preco_sell_in ?? 0}" data-preco-sell-out="${produto.preco_sell_out ?? 0}">
+                <td colspan="8">${renderDetalheProduto(produto, data.loja.nome, data.loja.id, urgencia)}</td>
+            </tr>
+        `;
+    });
+
+    if (!htmlResumo) {
+        htmlResumo = `
+            <tr>
+                <td colspan="8" style="text-align:center; color:#999; font-weight:400; font-size:13px;">
+                    Nenhuma sugestão de reposição para esta loja
+                </td>
+            </tr>
+        `;
+    }
+
+    document.getElementById("resumo-body").innerHTML = htmlResumo;
+    setTimeout(() => {
+        document.querySelectorAll("#resumo-body .linha-sugestao")
+            .forEach(linha => atualizarTotalSugestao(linha));
+    }, 0);
+
+    // ----------------------------
+    // MAPPING
+    // ----------------------------
+    let htmlMapping = "";
+
+    if (data.product_mapping && data.product_mapping.length > 0) {
+
+        data.product_mapping.forEach(item => {
+            htmlMapping += `
+                <tr>
+                    <td>${item.referencia_cor}</td>
+                    <td class="arrow-cell">→</td>
+                    <td>${item.cod_canonico}</td>
+                    <td>${item.clima}</td>
+                    <td>${item.estacao}</td>
+                    <td>${item.grade}</td>
+                </tr>
+            `;
+        });
+
+    } else {
+
+        htmlMapping = `
+            <tr>
+                <td colspan="6" style="text-align:center; color:#999;">
+                    Nenhum mapeamento disponível
+                </td>
+            </tr>
+        `;
+    }
+
+    document.getElementById("mapping-body").innerHTML = htmlMapping;
+}
+
+function aplicarAlteracoes(data) {
+    const versaoLote = data.controle.versao;
+    const storageKey = `alteracoes_${versaoLote}`;
+
+    const alteracoes = JSON.parse(localStorage.getItem(storageKey) || "{}");
+
+    document.querySelectorAll(".sku-item").forEach(item => {
+        const sku = item.dataset.sku;
+        const input = item.querySelector("input");
+
+        if (alteracoes[sku] !== undefined) {
+            input.value = alteracoes[sku];
+             // 🔥 aplica visual
+            marcarAlterado(input);
+        }
+    });
+    // 🔥 AQUI entra o aviso
+    if (Object.keys(alteracoes).length > 0) {
+        mostrarToast("🟡 Alterações locais carregadas");
+    }
+}
+
+function salvarLocalGlobal() {
+    if (!DATA_GLOBAL) return;
+
+    salvarLocal(DATA_GLOBAL);
+}
+
+function salvarLocal(data) {
+    const versaoLote = data.controle.versao;
+    const storageKey = `alteracoes_${versaoLote}`;
+
+    const alteracoes = {};
+
+    document.querySelectorAll(".sku-item").forEach(item => {
+        const sku = item.dataset.sku;
+        const input = item.querySelector("input");
+        const original = parseInt(item.dataset.original || 0);
+
+        const valor = parseInt(input.value) || 0;
+
+        // 🔥 salva só se mudou
+        if (valor !== original) {
+            alteracoes[sku] = valor;
+        }
+    });
+
+    localStorage.setItem(storageKey, JSON.stringify(alteracoes));
+
+    mostrarToast("💾 Alterações salvas localmente!");
+}
+
+async function mostrarAvisoEnvioAnterior() {
+    try{
+        const envioAnterior =
+            await obterEnvioAnterior();
+
+        if (!envioAnterior) {
+            return;
+        }
+
+        atualizarStatusEnvio(true);
+
+        mostrarToast(
+            `🟡 Esta versão já foi enviada em ${
+                formatarDataISO(envioAnterior)
+            }`
+        );
+    } catch (e) {
+
+        console.warn(
+            "Falha ao consultar histórico",
+            e
+        );}
+
+}
+
+function marcarAlterado(input) {
+    const container = input.closest(".sku-item");
+
+    const original = parseInt(container.dataset.original || 0);
+    const atual = parseInt(input.value) || 0;
+
+    if (atual !== original) {
+        container.classList.add("alterado");
+    } else {
+        container.classList.remove("alterado");
+    }
+}
+
+function limparVersoesAntigas(versaoAtual) {
+    Object.keys(localStorage).forEach(key => {
+        if ((key.startsWith("alteracoes_") || key.startsWith("envio_")) && key !== `alteracoes_${versaoAtual}` && key !== `envio_${versaoAtual}`) {
+            localStorage.removeItem(key);
+        }
+    });
+}
+
+async function enviarTodos() {
+
+    const botao = document.getElementById("btn-enviar");
+    const icon = botao.querySelector('.icon');
+    const label = botao.querySelector('.label');
+    const primeiroItem = document.querySelector(".sku-item");
+    if (!primeiroItem) {
+        alert("Nenhum item encontrado para envio.");
+        return;
+    }
+    let envioAnterior = null;
+    try {
+        envioAnterior = await verificarEnvio(primeiroItem.dataset.idLoja, CONTROLE.versao);}
+        catch (e) {
+            console.warn(
+                "Falha ao consultar envio anterior, seguindo com envio",
+                e
+            );
+        }
+    if (envioAnterior) {
+
+        const continuar = confirm(
+            `⚠️ Esta versão já foi enviada anteriormente.\n\n` +
+            `Último envio: ${formatarDataISO(envioAnterior)}\n\n` +
+            `Se continuar, os ajustes atuais substituirão os enviados anteriormente.\n\n` +
+            `Deseja continuar?`
+        );
+
+        if (!continuar) {
+            return;
+        }
+    }
+    botao.disabled = true;
+    icon.innerText = "⏳";
+    label.innerText = "Preparando envio...";
+
+    try {
+
+        if (!temInternet()) {
+            alert("Sem conexão com a internet. Verifique e tente novamente.");
+            return;
+        }
+
+        if (!validarPeriodo()) {
+            alert("⚠️ Este arquivo está expirado. Solicite a versão atualizada.");
+            return;
+        }
+        
+        let ok = true
+        try {
+            ok = await testarConexao();
+        } catch (e) {
+            console.warn(
+                "Falha ao testar conexão",
+                e
+            );
+            ok = false;}
+
+        if (!ok) {
+            const continuar = confirm("Conexão instável detectada, suas alterações poderão não ser salvas. Deseja continuar?");
+            if (!continuar) return;
+        }
+
+        const itens = document.querySelectorAll(".sku-item");
+        const itensAlterados = Array.from(itens)
+            .filter(item => {
+                const input = item.querySelector("input");
+                const valorMudou = (parseInt(input.value) || 0) !== (parseInt(item.dataset.original || 0));
+                const marcadoNaoSugerir = item.dataset.tipoEvento === "nao_sugerir";
+                const forcarEnvio = item.dataset.forcarEnvio === "true";
+                return valorMudou || marcadoNaoSugerir || forcarEnvio;
+            });
+
+        let total = itensAlterados.length;
+        const payload = [];
+        let processados = 0;
+        for (const item of itensAlterados) {
+            processados++;
+            label.innerText = `Preparando envio (${processados}/${total})...`;
+            const idLoja = item.dataset.idLoja;
+            const loja = item.dataset.loja;
+            const sku = item.dataset.sku;
+            const input = item.querySelector("input");
+            const quantidade = parseInt(input.value) || 0;
+            const tipoEvento = item.dataset.tipoEvento === "nao_sugerir" ? "nao_sugerir" : "ajuste";
+            try{
+                const assinatura = gerarAssinatura(idLoja, sku, quantidade);
+                payload.push({loja, id_loja: Number(idLoja), sku, quantidade, assinatura, versao: CONTROLE.versao, tipo_evento: tipoEvento, origem: "html"});
+            } catch(e) {
+                console.error(
+                "Erro ao gerar assinatura", e);
+                throw e;
+            }
+        }
+        const alterados = payload.length;
+        if (payload.length > 0) {
+
+            label.innerText = "Enviando alterações...";
+
+            await enviarComRetry(async () => {
+                return await persistirAlteracoes(payload);
+            });
+
+            for (const item of itensAlterados) {
+
+                const input = item.querySelector("input");
+                const quantidade = parseInt(input.value) || 0;
+
+                item.dataset.original = quantidade;
+                item.dataset.quantidade = quantidade;
+                delete item.dataset.forcarEnvio;
+            }
+
+            mostrarToast(
+                `✔ ${alterados} alterações salvas!`
+            );
+        }
+
+        // 🔴 confirmação é enviada sempre, com ou sem alteração pendente
+        // - antes só ia quando não havia nada pendente, então um clique
+        // com alteração salvava mas não confirmava, e o franqueado
+        // achava que tinha terminado sem gerar o evento de confirmação
+        try {
+            const primeiroItem = document.querySelector(".sku-item");
+            if (!primeiroItem) {
+                alert("Nenhum item encontrado para envio.");
+                return;
+            }
+            const loja = primeiroItem?.dataset.loja || "";
+            const idLoja = primeiroItem?.dataset.idLoja || "";
+
+            label.innerText = "Confirmando envio...";
+
+            await enviarComRetry(async () => {
+                return await persistirConfirmacao(loja, idLoja);});
+            mostrarToast("✔ Sugestão confirmada e enviada!");
+
+        } catch (e) {
+            alert("Erro ao enviar confirmação!");
+            return;
+        }
+
+        atualizarStatusEnvio(true);
+
+    } catch (e) {
+
+        console.error(e);
+
+        alert(
+            tratarErroEnvio(e)
+        );
+
+    } finally {
+        botao.disabled = false;
+        icon.innerText = "💾";
+        label.innerText = "Confirmar e enviar sugestões";
+    }
+}
+
+async function persistirAlteracoes(payload) {
+    await enviarSupabaseLote(payload);
+
+    return true;
+}
+
+async function persistirConfirmacao(
+    loja,
+    idLoja
+) {
+
+    await enviarSupabase(
+        loja,
+        idLoja,
+        "__CONFIRMACAO__",
+        0,
+        "",
+        "confirmacao"
+    );
+
+    return true;
+}
+
+async function obterEnvioAnterior() {
+
+    const primeiroItem = document.querySelector(".sku-item");
+
+    if (!primeiroItem) {
+        return false;
+    }
+
+    try {
+
+        return await verificarEnvio(
+            primeiroItem.dataset.idLoja,
+            CONTROLE.versao
+        );
+
+    } catch (e) {
+
+        console.error(
+            "Erro ao verificar envio anterior:",
+            e
+        );
+
+        return false;
+    }
+}
+
+async function verificarEnvio(idLoja, versao) {
+    const resposta = await rpc("obter_lote", { p_token: token });
+    ENVIO_ANTERIOR = (resposta && resposta.enviado_em) || null;
+    return ENVIO_ANTERIOR;
+}
+
+function atualizarQuantidade(input) {
+
+    const container = input.closest(".sku-item");
+    if (!container) return;
+
+    const quantidade = parseInt(input.value) || 0;
+
+    container.dataset.quantidade = quantidade;
+
+    // 🔥 NOVO: atualizar total da linha
+    const linha = input.closest(".linha-sugestao");
+    atualizarTotalSugestao(linha);
+
+    // atualiza o total exibido no resumo por referência (acima)
+    atualizarTotalResumo(input);
+
+    // atualiza a barra de KPIs gerais (peças, sell-in, sell-out, markup)
+    atualizarKpisGerais();
+
+}
+
+function atualizarKpisGerais() {
+
+    const kpiContainer = document.getElementById("kpis-container");
+    if (!kpiContainer) return;
+
+    let totalPecas = 0;
+    let totalSellIn = 0;
+    let totalSellOut = 0;
+
+    document.querySelectorAll("#resumo-body > tr.linha-detalhe").forEach(linha => {
+
+        const precoSellIn = Number(linha.dataset.precoSellIn) || 0;
+        const precoSellOut = Number(linha.dataset.precoSellOut) || 0;
+
+        let qtdProduto = 0;
+
+        linha.querySelectorAll(".input-qtd").forEach(inp => {
+            qtdProduto += parseInt(inp.value) || 0;
+        });
+
+        totalPecas += qtdProduto;
+        totalSellIn += qtdProduto * precoSellIn;
+        totalSellOut += qtdProduto * precoSellOut;
+    });
+
+    const markup = totalSellIn > 0 ? totalSellOut / totalSellIn : 0;
+
+    const spanPecas = kpiContainer.querySelector(".kpi-pecas");
+    const spanSellIn = kpiContainer.querySelector(".kpi-sellin");
+    const spanSellOut = kpiContainer.querySelector(".kpi-sellout");
+    const spanMarkup = kpiContainer.querySelector(".kpi-markup");
+
+    if (spanPecas) spanPecas.textContent = totalPecas;
+    if (spanSellIn) spanSellIn.textContent = `R$ ${formatarMoeda(totalSellIn)}`;
+    if (spanSellOut) spanSellOut.textContent = `R$ ${formatarMoeda(totalSellOut)}`;
+    if (spanMarkup) spanMarkup.textContent = markup.toFixed(2);
+}
+
+function atualizarTotalResumo(input) {
+
+    const linhaDetalhe = input.closest(".linha-detalhe");
+    if (!linhaDetalhe) return;
+
+    const inputs = linhaDetalhe.querySelectorAll(".input-qtd");
+
+    let total = 0;
+
+    inputs.forEach(inp => {
+        total += parseInt(inp.value) || 0;
+    });
+
+    const linhaResumo = linhaDetalhe.previousElementSibling;
+    const destaque = linhaResumo?.querySelector(".destaque-sugestao");
+
+    if (destaque) {
+        destaque.textContent = `${total} peças`;
+    }
+}
+
+function gerarAssinatura(idLoja, sku, quantidade) {
+    const base = `${idLoja}|${sku}|${quantidade}|${CONTROLE.versao}|${TOKEN}`;
+    return btoa(unescape(encodeURIComponent(base)));
+}
+
+function validarPeriodo() {
+    if (!CONTROLE || !CONTROLE.valido_ate) {
+        console.warn("CONTROLE não carregado");
+        return true;
+    }
+    const agora = new Date();
+    const validade = new Date(CONTROLE.valido_ate);
+
+    return agora <= validade;
+}
+
+function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+// razao = sugestao / (estoque + transito + sugestao)
+// quanto mais perto de 1, menos o estoque + trânsito cobre o que falta repor
+// razao = proporção dos tamanhos com sugestão que estão com estoque + trânsito zerados
+// ignora por completo tamanhos/cores sem sugestão (ex.: itens fora do radar)
+function calcularUrgencia(tamanhosZerados, tamanhosComSugestao) {
+    const niveis = CONFIG_URGENCIA?.niveis || [];
+
+    if (!niveis.length || tamanhosComSugestao <= 0) return null;
+
+    const razao = tamanhosZerados / tamanhosComSugestao;
+
+    const ordenados = [...niveis].sort((a, b) => b.limite_minimo - a.limite_minimo);
+
+    return ordenados.find(nivel => razao >= nivel.limite_minimo) || null;
+}
+
+function toggleDetalheResumo(botao) {
+    const linha = botao.closest("tr");
+    const detalhe = linha.nextElementSibling;
+    if (!detalhe) return;
+
+    const abrindo = !detalhe.classList.contains("aberta");
+    detalhe.classList.toggle("aberta");
+    botao.textContent = abrindo ? "Ocultar" : "Detalhar";
+}
+
+// reproduz o mesmo layout que existia antes de ser ocultado:
+// foto, grade em colunas por tamanho, estoque, pedidos+trânsito
+// e sugestão editável (cores fora do radar mostram só o estoque)
+function renderDetalheProduto(produto, nomeLoja, idLoja, urgencia) {
+    const coresOrdenadas = [...(produto.cores || [])].sort((a, b) => {
+        const somaValores = (obj) =>
+            Object.values(obj || {}).reduce((soma, val) => soma + (val || 0), 0);
+
+        const scoreA = somaValores(a.estoque) + somaValores(a.transito) + (somaValores(a.sugestao) * 10);
+        const scoreB = somaValores(b.estoque) + somaValores(b.transito) + (somaValores(b.sugestao) * 10);
+
+        return scoreB - scoreA;
+    });
+
+    const coresValidas = coresOrdenadas.filter(c => !c.fora_radar);
+    const produtoJaExcluido = coresValidas.length > 0 &&
+        coresValidas.every(c => c.excluido_franqueado);
+
+    let html = `
+        <div class="produto-acoes">
+            <button class="btn-zerar btn-zerar-produto" onclick="zerarProduto(this)">Zerar produto</button>
+            <button class="btn-zerar btn-nao-sugerir btn-nao-sugerir-produto" data-excluido="${produtoJaExcluido ? 'true' : 'false'}" onclick="alternarNaoSugerirProduto(this)">${produtoJaExcluido ? 'Voltar a sugerir produto' : 'Não sugerir produto'}</button>
+        </div>
+    `;
+
+    if (urgencia?.mensagem_detalhe) {
+        html += `
+            <div class="alerta-detalhe" style="color:${urgencia.cor_texto};">
+                ${urgencia.mensagem_detalhe}
+            </div>
+        `;
+    }
+
+    coresOrdenadas.forEach(cor => {
+        const tamanhos = cor.tamanhos || [];
+        const corJaExcluida = !cor.fora_radar && !!cor.excluido_franqueado;
+
+        let headerCols = "";
+        let estoqueCols = "";
+        let transitoCols = "";
+        let sugestaoCols = "";
+
+        let totalEstoqueCor = 0;
+        let totalTransitoCor = 0;
+
+        tamanhos.forEach(t => {
+            const sEst = Number(cor.estoque?.[t]) || 0;
+            totalEstoqueCor += sEst;
+
+            headerCols += `<th class="col-tamanho">${t}</th>`;
+            estoqueCols += `<td class="col-tamanho">${sEst > 0 ? sEst : '-'}</td>`;
+
+            if (cor.fora_radar) return;
+
+            const sTra = Number(cor.transito?.[t]) || 0;
+            totalTransitoCor += sTra;
+            transitoCols += `<td class="col-tamanho">${sTra > 0 ? sTra : '-'}</td>`;
+
+            const sSug = Number(cor.sugestao?.[t]) || 0;
+            sugestaoCols += `
+                <td class="col-tamanho ${sSug > 0 ? 'sugestao-ativa' : ''}">
+                    <div class="sku-item"
+                        data-loja="${nomeLoja}"
+                        data-id-loja="${idLoja}"
+                        data-sku="${produto.cod_produto_ref}_${cor.cor}_${t}"
+                        data-original="${sSug}"
+                        data-quantidade="${sSug}">
+                        <input type="number"
+                            class="input-qtd sugestao-input"
+                            value="${sSug}"
+                            min="0"
+                            ${corJaExcluida ? 'disabled' : ''}
+                            oninput="atualizarQuantidade(this); marcarAlterado(this)">
+                    </div>
+                </td>
+            `;
+        });
+
+        html += `
+            <div class="cor-row ${corJaExcluida ? 'cor-excluida' : ''}" data-fora-radar="${cor.fora_radar ? 'true' : 'false'}">
+                <div class="produto-cor-foto">
+                    <img src="${cor.imagem || 'https://via.placeholder.com/150?text=IMG'}"
+                         onerror="this.onerror=null; this.src='https://via.placeholder.com/150?text=IMG';">
+                </div>
+                <div class="cor-detalhe">
+                    ${!cor.fora_radar ? `
+                    <div class="cor-acoes">
+                        <button class="btn-zerar" onclick="zerarCor(this)">Zerar cor</button>
+                        <button class="btn-zerar btn-nao-sugerir btn-nao-sugerir-cor" data-excluido="${corJaExcluida ? 'true' : 'false'}" onclick="alternarNaoSugerirCor(this)">${corJaExcluida ? 'Voltar a sugerir cor' : 'Não sugerir cor'}</button>
+                    </div>
+                    ` : ""}
+                    <div class="grade-scroll">
+                        <table class="grade-tabela">
+                            <tr>
+                                <th>Cor ${cor.cor}</th>
+                                ${headerCols}
+                                <th class="col-total">Total</th>
+                            </tr>
+                            <tr>
+                                <td>Estoque</td>
+                                ${estoqueCols}
+                                <td class="col-total"><strong>${totalEstoqueCor}</strong></td>
+                            </tr>
+                            ${!cor.fora_radar ? `
+                            <tr>
+                                <td>Pedido em aberto</td>
+                                ${transitoCols}
+                                <td class="col-total"><strong>${totalTransitoCor}</strong></td>
+                            </tr>
+                            <tr class="linha-sugestao">
+                                <td>Sugestão</td>
+                                ${sugestaoCols}
+                                <td class="col-total total-sugestao"><strong>0</strong></td>
+                            </tr>
+                            ` : ""}
+                        </table>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    return html;
+}
+
+function zerarInputs(inputs) {
+    inputs.forEach(input => {
+        input.value = 0;
+        input.dispatchEvent(new Event("input"));
+    });
+}
+
+function zerarCor(button) {
+    const corRow = button.closest(".cor-row");
+    zerarInputs(corRow.querySelectorAll(".input-qtd"));
+}
+
+function zerarProduto(button) {
+    const linhaDetalhe = button.closest(".linha-detalhe");
+    zerarInputs(linhaDetalhe.querySelectorAll(".input-qtd"));
+}
+
+// pop-up próprio (não o confirm() do navegador) com Sim/Não, retorna
+// uma Promise<boolean> que resolve conforme o botão clicado
+function confirmarExclusao() {
+    return new Promise(resolve => {
+        const modal = document.getElementById("modal-confirmar-exclusao");
+        const btnSim = document.getElementById("btn-exclusao-sim");
+        const btnNao = document.getElementById("btn-exclusao-nao");
+
+        if (!modal || !btnSim || !btnNao) {
+            resolve(false);
+            return;
+        }
+
+        function limpar(resultado) {
+            modal.classList.add("hidden");
+            btnSim.removeEventListener("click", onSim);
+            btnNao.removeEventListener("click", onNao);
+            resolve(resultado);
+        }
+
+        function onSim() { limpar(true); }
+        function onNao() { limpar(false); }
+
+        btnSim.addEventListener("click", onSim);
+        btnNao.addEventListener("click", onNao);
+
+        modal.classList.remove("hidden");
+    });
+}
+
+// marca/desmarca uma cor como "não sugerir": zera e desabilita os campos,
+// aplica o visual apagado, e sinaliza cada sku pra ir com tipo_evento
+// diferente no envio final (não é enviado na hora, só junto do envio geral)
+function aplicarMarcaExclusao(corRow, excluir) {
+    corRow.classList.toggle("cor-excluida", excluir);
+
+    corRow.querySelectorAll(".sku-item").forEach(item => {
+        const input = item.querySelector(".input-qtd");
+
+        if (excluir) {
+            item.dataset.tipoEvento = "nao_sugerir";
+            delete item.dataset.forcarEnvio;
+            input.value = 0;
+            input.dispatchEvent(new Event("input"));
+        } else {
+            delete item.dataset.tipoEvento;
+            // garante que o "voltar a sugerir" seja enviado mesmo que o
+            // franqueado não digite nenhum valor novo (sem isso, se a
+            // quantidade continuar em 0, nada seria enviado e a exclusão
+            // permanente no Supabase nunca seria cancelada)
+            item.dataset.forcarEnvio = "true";
+        }
+
+        input.disabled = excluir;
+    });
+
+    const botaoCor = corRow.querySelector(".btn-nao-sugerir-cor");
+    if (botaoCor) {
+        botaoCor.textContent = excluir ? "Voltar a sugerir cor" : "Não sugerir cor";
+        botaoCor.dataset.excluido = excluir ? "true" : "false";
+    }
+}
+
+// o botão do produto reflete se TODAS as cores válidas (não fora do radar)
+// estão excluídas — clicar em todas as cores, uma a uma, tem o mesmo
+// resultado prático que clicar em "Não sugerir produto"
+function sincronizarBotaoProduto(linhaDetalhe) {
+    const botaoProduto = linhaDetalhe.querySelector(".btn-nao-sugerir-produto");
+    const coresValidas = linhaDetalhe.querySelectorAll('.cor-row[data-fora-radar="false"]');
+
+    if (!botaoProduto || coresValidas.length === 0) return;
+
+    const todasExcluidas = Array.from(coresValidas).every(
+        cor => cor.classList.contains("cor-excluida")
+    );
+
+    botaoProduto.textContent = todasExcluidas ? "Voltar a sugerir produto" : "Não sugerir produto";
+    botaoProduto.dataset.excluido = todasExcluidas ? "true" : "false";
+}
+
+async function alternarNaoSugerirCor(button) {
+    const corRow = button.closest(".cor-row");
+    const jaExcluida = button.dataset.excluido === "true";
+
+    if (!jaExcluida) {
+        const confirmado = await confirmarExclusao();
+        if (!confirmado) return;
+    }
+
+    aplicarMarcaExclusao(corRow, !jaExcluida);
+    sincronizarBotaoProduto(button.closest(".linha-detalhe"));
+}
+
+async function alternarNaoSugerirProduto(button) {
+    const linhaDetalhe = button.closest(".linha-detalhe");
+    const jaExcluido = button.dataset.excluido === "true";
+
+    if (!jaExcluido) {
+        const confirmado = await confirmarExclusao();
+        if (!confirmado) return;
+    }
+
+    const excluir = !jaExcluido;
+
+    linhaDetalhe.querySelectorAll('.cor-row[data-fora-radar="false"]').forEach(corRow => {
+        aplicarMarcaExclusao(corRow, excluir);
+    });
+
+    button.textContent = excluir ? "Voltar a sugerir produto" : "Não sugerir produto";
+    button.dataset.excluido = excluir ? "true" : "false";
+}
+
+function toggleItem(button) {
+
+    const container = button.closest(".cor-row");
+    const tabela = container.querySelector("table");
+    const inputs = container.querySelectorAll(".input-qtd");
+
+    // inicializa estado se não existir
+    if (!button.dataset.removed) {
+        button.dataset.removed = "false";
+    }
+
+    const isRemoved = button.dataset.removed === "true";
+
+    if (!isRemoved) {
+
+        // 🔴 REMOVER
+        inputs.forEach(input => {
+            const sku = input.closest(".sku-item");
+
+            sku.dataset.prev = input.value;
+
+            input.value = 0;
+            input.dispatchEvent(new Event("input"));
+        });
+
+        button.textContent = "Restaurar Sugestão";
+        button.dataset.removed = "true";
+
+    } else {
+
+        // 🟢 RESTAURAR
+        inputs.forEach(input => {
+            const sku = input.closest(".sku-item");
+
+            const valor = sku.dataset.prev ?? sku.dataset.original ?? 0;
+
+            input.value = valor;
+            input.dispatchEvent(new Event("input"));
+        });
+
+        button.textContent = "Remover item";
+        button.dataset.removed = "false";
+    }
+}
+
+function toggleMap() {
+
+    const map = document.getElementById("map-box");
+    const isHidden = map.classList.contains("hidden");
+
+    fecharTodosModais();
+
+    if (isHidden) {
+        map.classList.remove("hidden");
+        setTimeout(() => { equalizarColunasMapBox(); }, 50);
+        map.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+function toggleSugestao() {
+    if (!modal) return;
+    modal.classList.remove("hidden");
+}
+
+function toggleInfo() {
+    const el = document.getElementById("info-box");
+    const map = document.getElementById("map-box");
+
+    map?.classList.add("hidden"); // fecha o outro
+    el.classList.toggle("hidden");
+}
+
+function fecharTodosModais() {
+    document.getElementById("info-box")?.classList.add("hidden");
+    document.getElementById("map-box")?.classList.add("hidden");
+
+    if (modal) {
+        modal.classList.add("hidden");
+    }
+}
+
+function atualizarTotalSugestao(linha) {
+
+    const inputs = linha.querySelectorAll(".sugestao-input");
+
+    let total = 0;
+
+    inputs.forEach(input => {
+        total += parseInt(input.value) || 0;
+    });
+
+    const totalCell = linha.querySelector(".total-sugestao");
+
+    if (totalCell) {
+        totalCell.innerHTML = "<strong>" + total + "</strong>";
+    }
+}
+
+async function enviarComRetry(fn, tentativas = 2) {
+    for (let i = 0; i <= tentativas; i++) {
+        try {
+            return await fn();
+        } catch (e) {
+            if (i === tentativas) throw e;
+            await new Promise(r => setTimeout(r, 300)); // pequeno delay
+        }
+    }
+}
+
+function temInternet() {
+    return navigator.onLine;
+}
+
+async function testarConexao() {
+    try {
+        await fetch(SUPABASE_URL, { mode: "no-cors" });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function formatarDataISO(dataISO) {
+
+    const data = new Date(dataISO);
+
+    const dia = String(data.getDate()).padStart(2, '0');
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const ano = data.getFullYear();
+
+    const horas = String(data.getHours()).padStart(2, '0');
+    const minutos = String(data.getMinutes()).padStart(2, '0');
+
+    return `${dia}/${mes}/${ano} ${horas}:${minutos}`;
+}
+
+function mostrarToast(
+    mensagem,
+    tempo = 5000
+) {
+
+    const toast =
+        document.getElementById("toast-sucesso");
+
+    toast.innerText = mensagem;
+
+    toast.classList.add("show");
+
+    clearTimeout(toast._timer);
+
+    toast._timer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, tempo);
+}
+
+function equalizarColunasMapBox() {
+
+    const table = document.querySelector("#map-box .map-table");
+    if (!table) return;
+
+    const rows = table.querySelectorAll("tr");
+
+    let maxWidths = [];
+
+    rows.forEach(row => {
+        const cells = row.children;
+
+        Array.from(cells).forEach((cell, index) => {
+
+            const width = cell.scrollWidth;
+
+            if (!maxWidths[index] || width > maxWidths[index]) {
+                maxWidths[index] = width;
+            }
+        });
+    });
+
+    // aplicar largura máxima
+    rows.forEach(row => {
+        const cells = row.children;
+
+        Array.from(cells).forEach((cell, index) => {
+            cell.style.width = maxWidths[index] + "px";
+        });
+    });
+}
+
+function fecharSugestao() {
+    if (!modal) return;
+    const input = document.getElementById("input-sugestao");
+
+    modal.classList.add("hidden");
+
+    // limpa campo ao fechar
+    if (input) {
+        input.value = "";
+    }
+}
+
+function abrirModalConfirmarEnvio() {
+    document.getElementById("modal-confirmar-envio")?.classList.remove("hidden");
+}
+
+function fecharModalConfirmarEnvio() {
+    const el = document.getElementById("modal-confirmar-envio");
+    el?.classList.add("hidden");
+
+    const input = document.getElementById("input-sugestao-envio");
+    if (input) input.value = "";
+}
+
+// envia só o comentário/sugestão, independente do envio da reposição —
+// envia o comentário (se houver) junto com o envio real da reposição,
+// tudo no mesmo clique de "Confirmar e enviar". Se o comentário falhar
+// por algum motivo, não bloqueia o envio da reposição por causa disso.
+async function enviarComentarioSeHouver(mensagem) {
+    if (!mensagem) return;
+
+    const primeiroItem = document.querySelector(".sku-item");
+    const loja = primeiroItem?.dataset.loja || "";
+    const idLoja = primeiroItem?.dataset.idLoja || "";
+
+    try {
+        await enviarComRetry(async () => {
+            await enviarSupabase(loja, idLoja, "__SUGESTAO__", 0, "", "sugestao", mensagem);
+
+        });
+    } catch (e) {
+        console.error("Erro ao enviar comentário (não bloqueia o envio da reposição):", e);
+    }
+}
+
+// fecha o modal, envia o comentário (se houver) e segue com o envio
+// real da reposição (fluxo já existente)
+async function confirmarEnvioFinal() {
+    const input = document.getElementById("input-sugestao-envio");
+    const mensagem = input?.value.trim();
+
+    fecharModalConfirmarEnvio();
+
+    await enviarComentarioSeHouver(mensagem);
+    enviarTodos();
+}
+
+async function enviarSupabase(loja, idLoja, sku, quantidade, assinatura, modo, mensagem = null) {
+    await registrarEventos([{ sku, quantidade, tipo_evento: modo, mensagem }]);
+    return true;
+}
+
+async function enviarSupabaseLote(payload) {
+    await registrarEventos(payload.map(r => ({
+        sku: r.sku, quantidade: r.quantidade, tipo_evento: r.tipo_evento
+    })));
+    return true;
+}
+
+async function enviarSugestao() {
+
+    const mensagem = document.getElementById("input-sugestao").value.trim();
+
+    if (!mensagem) {
+        alert("Digite uma sugestão antes de enviar.");
+        return;
+    }
+    const primeiroItem = document.querySelector(".sku-item");
+    const loja = primeiroItem?.dataset.loja || "";
+    const idLoja = primeiroItem?.dataset.idLoja || "";
+    try {
+        await enviarComRetry(async () => {
+            await enviarSupabase(loja, idLoja, "__SUGESTAO__", 0, "", "sugestao", mensagem);
+        });
+
+        fecharSugestao();
+
+        mostrarToast("💡 Sugestão enviada com sucesso!");
+
+    } catch (e) {
+        alert("Erro ao enviar sugestão. Tente novamente.");
+    }
+}
+
+function tratarErroEnvio(erro) {
+
+    const msg = erro?.message || "";
+
+    if (msg.includes("401")) {
+        return "O sistema não conseguiu autenticar o envio. Tente novamente em alguns minutos.";
+    }
+
+    if (msg.includes("403")) {
+        return "Você não possui permissão para executar esta operação.";
+    }
+
+    if (msg.includes("Failed to fetch")) {
+        return "Não foi possível conectar ao servidor. Verifique sua internet.";
+    }
+
+    if (msg.includes("NetworkError")) {
+        return "Falha de comunicação com o servidor. Tente novamente.";
+    }
+
+    if (msg.includes("timeout")) {
+        return "O servidor demorou para responder. Tente novamente.";
+    }
+
+    return "Ocorreu um erro inesperado ao enviar as informações.";
+}
+
+init();
+</script>
+
+</body>
+</html>

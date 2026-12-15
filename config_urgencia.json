@@ -1,0 +1,49 @@
+{
+    "_comentario": [
+        "Regra de urgência de reposição exibida na tabela de resumo por referência.",
+        "Para cada produto (referência), olha-se cor a cor, tamanho a tamanho:",
+        "só entram na conta os tamanhos que realmente têm sugestão > 0",
+        "(tamanhos/cores sem sugestão, como itens fora do radar, são ignorados por completo).",
+        "razao = quantidade de tamanhos com sugestão E estoque+trânsito zerados / quantidade total de tamanhos com sugestão.",
+        "Quanto mais perto de 1, mais tamanhos que precisam de reposição estão completamente sem estoque/trânsito (mais urgente).",
+        "Quanto mais perto de 0, menos tamanhos estão zerados (menos urgente).",
+        "Os níveis abaixo são avaliados do maior 'limite_minimo' para o menor;",
+        "o primeiro nível cujo 'limite_minimo' a razão atingir é o nível usado.",
+        "Pode ajustar livremente os limites, as mensagens e as cores sem mexer no index.html.",
+        "'mensagem_detalhe' é o texto de alerta mostrado no topo do detalhamento (ao clicar em Detalhar),",
+        "usa a cor 'cor_texto' do próprio nível.",
+        "'sem_necessidade' é o selo usado quando o produto não tem nenhuma sugestão de reposição",
+        "(soma de todos os tamanhos = 0). Esses produtos aparecem no resumo mesmo sem sugestão,",
+        "só não entram na conta de razão/urgência acima.",
+        "'nao_sugerido' é o selo usado quando o PRÓPRIO franqueado marcou o produto",
+        "(todas as cores) como 'não sugerir' - tem prioridade sobre os outros selos."
+    ],
+    "sem_necessidade": {
+        "mensagem": "Estoque OK",
+        "cor_fundo": "#e3f2e1",
+        "cor_texto": "#2e7d32"
+    },
+    "nao_sugerido": {
+        "mensagem": "Não sugerido por solicitação da Franquia",
+        "cor_fundo": "#f3e3df",
+        "cor_texto": "#a9584a"
+    },
+    "niveis": [
+        {
+            "chave": "imediata",
+            "limite_minimo": 0.6,
+            "mensagem": "Reposição imediata",
+            "mensagem_detalhe": "⚠️ Atenção! Estoque crítico! Alta ruptura de tamanhos.",
+            "cor_fundo": "#fbe4e1",
+            "cor_texto": "#a93226"
+        },
+        {
+            "chave": "necessaria",
+            "limite_minimo": 0,
+            "mensagem": "Reposição urgente",
+            "mensagem_detalhe": "⚠️ Atenção! Estoque baixo! Grade comprometida.",
+            "cor_fundo": "#fdf2d0",
+            "cor_texto": "#946c00"
+        }
+    ]
+}
