@@ -119,7 +119,8 @@
   .foto img { width: 100%; height: 100%; object-fit: cover; }
   .cor-corpo { flex: 1; min-width: 0; }
   .cor-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .cor-nome { font-weight: 600; font-size: 13px; }
+  .cor-nome { font-weight: 700; font-size: 14px; }
+  .cor-codigo { font-weight: 500; font-size: 11px; color: var(--suave); margin-left: 4px; }
   .cor-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
   .btn-mini { border: 1px solid #CBD5E1; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 11px;
               font-weight: 600; color: var(--texto); cursor: pointer; }
@@ -377,6 +378,13 @@ function mapa(ref) {
   return (DADOS.product_mapping || []).find(m => String(m.cod_canonico || m.referencia_cor || "").split("_")[0] === String(ref)) || {};
 }
 const chaveCor = (p, c) => `${p.cod_produto_ref}_${c.cor}`;
+function rotuloSku(sku) {
+  const [ref, cor, tam] = sku.split("_");
+  const p = DADOS.produtos.find(x => String(x.cod_produto_ref) === ref);
+  const c = p?.cores.find(x => String(x.cor) === cor);
+  const desc = mapa(ref).descricao || ref;
+  return [desc, c?.cor_nome || "cor " + cor, tam].filter(Boolean).join(" · ");
+}
 function corExcluida(p, c) {
   const k = chaveCor(p, c);
   return k in EXCLUIR ? EXCLUIR[k] : !!c.excluido_franqueado;
@@ -495,7 +503,8 @@ function htmlCor(p, c) {
     </div>
     <div class="cor-corpo">
       <div class="cor-topo">
-        <span class="cor-nome">Cor ${esc(c.cor)}${c.fora_radar ? ' <span class="desc" style="display:inline">· fora do radar</span>' : ""}</span>
+        <span class="cor-nome">${c.cor_nome ? esc(c.cor_nome) : "Cor " + esc(c.cor)}
+          <span class="cor-codigo">${c.cor_nome ? "cód. " + esc(c.cor) : ""}${c.fora_radar ? " · fora do radar" : ""}</span></span>
         <span class="cor-acoes">
           ${exc ? `<button class="btn-mini" onclick="excluir('${esc(k)}',false)">Voltar a sugerir</button>`
                 : `<button class="btn-mini" onclick="zerarCor('${esc(p.cod_produto_ref)}','${esc(c.cor)}')">Zerar cor</button>
@@ -617,10 +626,10 @@ function abrirRevisao() {
   if (EXPIRADO) return;
   const ev = eventosParaEnviar();
   const aj = ev.filter(e => e.tipo_evento === "ajuste");
-  const ns = [...new Set(ev.filter(e => e.tipo_evento === "nao_sugerir").map(e => e.sku.split("_").slice(0, 2).join(" · cor ")))];
+  const ns = [...new Set(ev.filter(e => e.tipo_evento === "nao_sugerir").map(e => rotuloSku(e.sku).split(" · ").slice(0, 2).join(" · ")))];
   let pecas = 0; DADOS.produtos.forEach(p => pecas += totaisProduto(p).ped);
   const linhas = [
-    ...aj.map(e => `<div><span>${esc(e.sku.replaceAll("_", " · "))}</span><b>${ORIGINAL[e.sku]} → ${e.quantidade}</b></div>`),
+    ...aj.map(e => `<div><span>${esc(rotuloSku(e.sku))}</span><b>${ORIGINAL[e.sku]} → ${e.quantidade}</b></div>`),
     ...ns.map(x => `<div><span>${esc(x)}</span><b style="color:#9F1239">não sugerir mais</b></div>`)
   ];
   modal(`<h2>Revisar e enviar</h2>
